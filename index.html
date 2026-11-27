@@ -273,7 +273,18 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 st.g=store.get("btsTab","ts")==="cc"?"cc":"ts";
 document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",t.dataset.g===st.g));
 
-fetch("data.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(rows=>{
+const fm=n=>Math.round(n).toLocaleString("vi-VN");
+fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(raw=>{
+  const rows=Array.isArray(raw)?raw:(raw.items||[]);
+  if(raw.meta){if(raw.meta.ts)SRC.ts=raw.meta.ts;if(raw.meta.cc)SRC.cc=raw.meta.cc}
+  for(const r of rows){
+    if(r.quaTen&&!/tươi/.test(r.quaTen))r.quaTen+=" tươi";
+    if(!r.cthuc&&(r.go||r.goTN)){
+      let f=`= ${fm(r.gia)} đồng/cây + (Khối lượng gỗ thực tế của cây tại thời điểm kiểm đếm GPMB × `+(r.go?`${fm(r.go)} đồng/m³)`:"giá gỗ của loài cây quy định tại Bảng giá tính thuế tài nguyên)");
+      if(r.qua)f+=` + (Khối lượng ${r.quaTen||"quả tươi"} của cây tại thời điểm kiểm đếm GPMB × ${fm(r.qua)} đồng/kg)`;
+      r.cthuc=f;
+    }
+  }
   DATA=rows.map((r,i)=>Object.assign(r,{i,id:norm(r.g+"|"+(r.ctx||"")+"|"+r.ten+"|"+r.gia),k:norm([r.loai,r.ctx,r.ten].filter(Boolean).join(" "))}));
   renderChips();render();
 }).catch(()=>{$("count").textContent="Không tải được dữ liệu. Mở lại app khi có mạng.";});

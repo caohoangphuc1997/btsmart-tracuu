@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f5c4a">
+<title>Cập nhật đơn giá</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: công cụ nội bộ, rõ ràng, từng bước
+IDEA: phiếu chuyển đổi dữ liệu: chọn file, kiểm tra, xuất
+PICTURE: khu chọn file lớn và bảng kết quả kiểm tra
+COLOUR and TYPE: xanh rừng như app chính, nhấn vàng; Be Vietnam Pro
+LAYOUT: một cột, ba bước đánh số bằng chữ
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#0c1412);--card:light-dark(#fff,#15211e);--ink:light-dark(#14201d,#e8efec);--mute:light-dark(#5d6b67,#93a39e);--line:light-dark(#e1e6e3,#24332f);--brand:#0f5c4a;--hi:light-dark(#0f5c4a,#7fd6bb);--warn:light-dark(#8a2a12,#ffb39e);--ok:light-dark(#0f5c4a,#7fd6bb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
+header{background:var(--brand);color:#fff;padding:20px 16px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{margin:0;font-size:24px;line-height:1.15}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+h2{font-size:17px;margin:0 0 8px}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:26px 14px;text-align:center;cursor:pointer}
+.drop:hover,.drop.on{border-color:var(--brand)}
+.drop b{color:var(--hi)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.drop:focus-within{outline:3px solid #f2a900;outline-offset:2px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+.stat div{background:light-dark(#e3f0ec,#1b3a32);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:24px;color:var(--hi);line-height:1.1}
+.stat span{font-size:13px;color:var(--mute)}
+.err{color:var(--warn)}.okk{color:var(--ok);font-weight:600}
+ul{padding-left:20px;margin:6px 0}li{margin-bottom:4px;font-size:14.5px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.mute{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Cập nhật đơn giá BTSmart Tra cứu</h1><p>Chuyển file Excel đơn giá thành file data.json cho app</p></div></header>
+<main class="wrap">
+  <div class="card">
+    <h2>Chọn file Excel đơn giá</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".xlsx">
+      <b>Bấm để chọn file</b> hoặc kéo thả file vào đây<br>
+      <span class="mute">File .xlsx có sheet "Tài sản", "Cây cối", "Thông tin" (theo file mẫu BTSmart_don_gia.xlsx)</span>
+    </label>
+    <p class="mute" id="fname"></p>
+  </div>
+  <div class="card" id="res" hidden>
+    <h2>Kết quả kiểm tra</h2>
+    <div id="out"></div>
+  </div>
+  <div class="card" id="dl" hidden>
+    <h2>Tải file data.json</h2>
+    <p class="mute">Sau khi tải về, vào GitHub: Add file › Upload files › kéo file data.json vào › Commit changes. Điện thoại nhận bản mới ở lần mở app tiếp theo khi có mạng.</p>
+    <button class="btn" id="save">Tạo data.json</button>
+  </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>Math.round(n).toLocaleString("vi-VN");
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").trim();
+let result=null;
+
+// --- đọc file .xlsx (zip) không cần thư viện ngoài ---
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  let eo=-1;for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--){if(dv.getUint32(i,true)===0x06054b50){eo=i;break}}
+  if(eo<0)throw new Error("Không phải file .xlsx hợp lệ");
+  const n=dv.getUint16(eo+10,true);let p=dv.getUint32(eo+16,true);const files={};
+  const dec=new TextDecoder();
+  for(let k=0;k<n;k++){
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=dec.decode(u8.subarray(p+46,p+46+nl));
+    files[name]={method,csize,lo};p+=46+nl+xl+cl;
+  }
+  return async name=>{
+    const f=files[name];if(!f)return null;
+    const s=f.lo+30+dv.getUint16(f.lo+26,true)+dv.getUint16(f.lo+28,true);
+    const data=u8.subarray(s,s+f.csize);
+    if(f.method===0)return dec.decode(data);
+    const ds=new DecompressionStream("deflate-raw");
+    const out=await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
+    return dec.decode(out);
+  };
+}
+const xml=t=>new DOMParser().parseFromString(t,"application/xml");
+const colIdx=ref=>{let c=0;for(const ch of ref.replace(/\d+/g,""))c=c*26+ch.charCodeAt(0)-64;return c-1};
+async function readBook(buf){
+  const get=await unzip(buf);
+  const ssT=await get("xl/sharedStrings.xml");
+  const ss=ssT?[...xml(ssT).getElementsByTagName("si")].map(si=>[...si.getElementsByTagName("t")].map(t=>t.textContent).join("")):[];
+  const wb=xml(await get("xl/workbook.xml"));
+  const rels=xml(await get("xl/_rels/workbook.xml.rels"));
+  const relMap={};for(const r of rels.getElementsByTagName("Relationship"))relMap[r.getAttribute("Id")]=r.getAttribute("Target");
+  const sheets={};
+  for(const sh of wb.getElementsByTagName("sheet")){
+    const rid=sh.getAttribute("r:id")||sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+    let tgt=relMap[rid]||"";tgt=tgt.startsWith("/")?tgt.slice(1):"xl/"+tgt.replace(/^\.\//,"");
+    const txt=await get(tgt);if(!txt)continue;
+    const rows=[];
+    for(const r of xml(txt).getElementsByTagName("row")){
+      const ri=+r.getAttribute("r")-1;const row=[];
+      for(const c of r.getElementsByTagName("c")){
+        const t=c.getAttribute("t"),v=c.getElementsByTagName("v")[0];let val=null;
+        if(t==="s")val=v?ss[+v.textContent]:null;
+        else if(t==="inlineStr")val=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");
+        else if(t==="str"||t==="b"||t==="e")val=v?v.textContent:null;
+        else val=v?+v.textContent:null;
+        row[colIdx(c.getAttribute("r"))]=val;
+      }
+      rows[ri]=row;
+    }
+    sheets[sh.getAttribute("name")]=rows;
+  }
+  return sheets;
+}
+
+// --- chuyển dữ liệu ---
+const COLS={loai:"loại",ctx:"phân mục",ten:"tên hạng mục",dvt:"đvt",gia:"đơn giá",go:"giá gỗ",goTN:"gỗ theo giá thuế",qua:"giá quả",quaTen:"quả hay vỏ",dk:"điều kiện",nguon:"nguồn"};
+const toNum=v=>{if(v==null||v==="")return null;if(typeof v==="number")return v;const s=String(v).replace(/[\s.đ]/g,"").replace(",",".");const n=Number(s);return isFinite(n)?n:NaN};
+function convert(sheets){
+  const errs=[],items=[];const meta={};
+  const findSheet=name=>Object.keys(sheets).find(k=>norm(k)===norm(name));
+  const info=sheets[findSheet("Thông tin")]||[];
+  for(const r of info){if(!r)continue;const k=norm(r[0]||"");if(k.includes("tai san"))meta.ts=String(r[1]||"").trim();if(k.includes("cay coi"))meta.cc=String(r[1]||"").trim()}
+  for(const [g,name] of [["ts","Tài sản"],["cc","Cây cối"]]){
+    const key=findSheet(name);
+    if(!key){errs.push(`Không thấy sheet "${name}".`);continue}
+    const rows=sheets[key];const head=(rows[0]||[]).map(h=>norm(h||""));
+    const idx={};for(const [f,label] of Object.entries(COLS)){idx[f]=head.findIndex(h=>h.startsWith(norm(label)))}
+    for(const f of ["loai","ten","dvt","gia"])if(idx[f]<0)errs.push(`Sheet "${name}" thiếu cột "${COLS[f]}".`);
+    if(["loai","ten","dvt","gia"].some(f=>idx[f]<0))continue;
+    for(let i=1;i<rows.length;i++){
+      const r=rows[i];if(!r)continue;
+      const cell=f=>idx[f]<0?null:r[idx[f]];
+      const s=f=>{const v=cell(f);return v==null?"":String(v).trim()};
+      if(!s("ten")&&!s("loai")&&cell("gia")==null)continue;
+      const where=`Sheet "${name}", dòng ${i+1}`;
+      const gia=toNum(cell("gia"));
+      if(!s("ten")){errs.push(`${where}: thiếu tên hạng mục.`);continue}
+      if(!s("loai")){errs.push(`${where}: thiếu Loại.`);continue}
+      if(gia==null||isNaN(gia)||gia<0){errs.push(`${where}: đơn giá "${esc(cell("gia")??"")}" không phải số.`);continue}
+      const it={g,loai:s("loai"),ten:s("ten"),gia:Math.round(gia)};
+      if(s("ctx"))it.ctx=s("ctx");if(s("dvt"))it.dvt=s("dvt");if(s("dk"))it.dk=s("dk");if(s("nguon"))it.nguon=s("nguon");
+      const go=toNum(cell("go"));if(go!=null){if(isNaN(go)){errs.push(`${where}: giá gỗ không phải số.`);continue}if(go>0)it.go=Math.round(go)}
+      if(norm(s("goTN"))==="x"&&!it.go)it.goTN=true;
+      const qua=toNum(cell("qua"));if(qua!=null){if(isNaN(qua)){errs.push(`${where}: giá quả/vỏ không phải số.`);continue}if(qua>0){it.qua=Math.round(qua);it.quaTen=norm(s("quaTen")).startsWith("v")?"vỏ tươi":"quả tươi"}}
+      if(it.qua&&!it.go&&!it.goTN)errs.push(`${where}: có giá quả/vỏ nhưng chưa có giá gỗ, app sẽ không cộng phần quả/vỏ.`);
+      items.push(it);
+    }
+  }
+  return {meta,items,errs};
+}
+
+async function diff(items){
+  try{
+    const r=await fetch("data.json",{cache:"no-cache"});if(!r.ok)return null;
+    const raw=await r.json();const old=Array.isArray(raw)?raw:raw.items;
+    const key=d=>d.g+"|"+norm(d.ctx||"")+"|"+norm(d.ten);
+    const om=new Map(old.map(d=>[key(d),d]));const nm=new Map(items.map(d=>[key(d),d]));
+    const changed=[],added=[],removed=[];
+    for(const [k,d] of nm){const o=om.get(k);if(!o)added.push(d);else if(o.gia!==d.gia||(o.go||0)!==(d.go||0)||(o.qua||0)!==(d.qua||0))changed.push([o,d])}
+    for(const [k,d] of om)if(!nm.has(k))removed.push(d);
+    return {changed,added,removed,oldCount:old.length};
+  }catch(e){return null}
+}
+
+async function handle(file){
+  $("fname").textContent=file.name;
+  $("res").hidden=false;$("dl").hidden=true;$("out").innerHTML='<p class="mute">Đang đọc file…</p>';
+  try{
+    if(!/\.xlsx$/i.test(file.name))throw new Error("Chỉ nhận file .xlsx. Nếu file là .xls, mở bằng Excel rồi Lưu thành .xlsx.");
+    if(typeof DecompressionStream==="undefined")throw new Error("Trình duyệt này chưa hỗ trợ đọc file. Hãy dùng Chrome, Edge hoặc Safari bản mới.");
+    const sheets=await readBook(await file.arrayBuffer());
+    const {meta,items,errs}=convert(sheets);
+    const ts=items.filter(d=>d.g==="ts").length,cc=items.length-ts;
+    const d=await diff(items);
+    let h=`<div class="stat"><div><b>${ts}</b><span>mục tài sản</span></div><div><b>${cc}</b><span>mục cây cối</span></div>${d?`<div><b>${d.changed.length}</b><span>mục đổi giá</span></div><div><b>${d.added.length} / ${d.removed.length}</b><span>mục thêm / bớt</span></div>`:""}</div>`;
+    if(!meta.ts||!meta.cc)errs.push('Sheet "Thông tin" thiếu tên văn bản tài sản hoặc cây cối; app sẽ giữ dòng văn bản cũ.');
+    h+=errs.length?`<p class="err"><b>${errs.length} lưu ý:</b></p><ul class="err">${errs.slice(0,60).map(e=>`<li>${esc(e)}</li>`).join("")}${errs.length>60?`<li>… và ${errs.length-60} lưu ý khác</li>`:""}</ul>`:`<p class="okk">Không phát hiện lỗi.</p>`;
+    if(d&&d.changed.length)h+=`<h2 style="margin-top:14px">Các mục đổi giá</h2><div class="scroll"><table><tr><th>Hạng mục</th><th class="n">Giá cũ</th><th class="n">Giá mới</th></tr>${d.changed.slice(0,200).map(([o,n])=>`<tr><td>${esc((n.ctx?n.ctx+" › ":"")+n.ten)}</td><td class="n">${money(o.gia)}</td><td class="n">${money(n.gia)}</td></tr>`).join("")}</table></div>${d.changed.length>200?`<p class="mute">Chỉ hiện 200 mục đầu.</p>`:""}`;
+    if(d&&d.removed.length)h+=`<p class="mute">Mục bị bớt: ${d.removed.slice(0,20).map(x=>esc(x.ten)).join("; ")}${d.removed.length>20?"…":""}</p>`;
+    if(!d)h+=`<p class="mute">Không so sánh được với dữ liệu đang chạy (trang này chưa nằm cùng chỗ với app).</p>`;
+    $("out").innerHTML=h;
+    const hard=errs.filter(e=>/không thấy sheet|thiếu cột/i.test(e));
+    if(items.length&&!hard.length){
+      meta.capnhat=new Date().toISOString().slice(0,10);
+      result=JSON.stringify({meta,items});$("dl").hidden=false;
+    }
+  }catch(e){$("out").innerHTML=`<p class="err">${esc(e.message||"Không đọc được file.")}</p>`}
+}
+
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(f)handle(f)});
+const drop=$("drop");
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("on")});
+drop.addEventListener("dragleave",()=>drop.classList.remove("on"));
+drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("on");const f=e.dataTransfer.files[0];if(f)handle(f)});
+$("save").addEventListener("click",()=>{
+  if(!result)return;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([result],{type:"application/json"}));
+  a.download="data.json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+});
+}
+</script>
+</body>
+</html>
