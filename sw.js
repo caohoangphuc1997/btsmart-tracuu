@@ -1,6 +1,6 @@
 // Khi cập nhật đơn giá: tăng số phiên bản dưới đây để máy người dùng tải bản mới
-const VERSION = "btsmart-v1";
-const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const VERSION = "btsmart-v2";
+const FILES = ["./", "./index.html", "./data.json", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
