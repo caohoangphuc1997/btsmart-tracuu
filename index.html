@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BTSmart">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>BTSmart Tra cứu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: công cụ làm việc ngoài thực địa, gọn, rõ, tin cậy
+IDEA: cuốn sổ bảng giá bỏ túi của cán bộ kiểm đếm
+PICTURE: chính danh sách tra cứu, ô tìm kiếm lớn ở đầu
+COLOUR and TYPE: xanh rừng đậm chủ đạo, nền trắng, nhấn vàng hổ phách; Be Vietnam Pro
+LAYOUT: một cột kiểu app điện thoại, thanh tìm cố định, ngăn kéo tính tiền trượt lên
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f5,#0c1412);--card:light-dark(#fff,#15211e);--ink:light-dark(#14201d,#e8efec);
+--mute:light-dark(#5d6b67,#93a39e);--line:light-dark(#e1e6e3,#24332f);
+--brand:#0f5c4a;--brand2:light-dark(#e3f0ec,#1b3a32);--acc:#f2a900;--accInk:#3a2900}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{background:var(--brand);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;position:sticky;top:0;z-index:5}
+.wrap{max-width:720px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--acc);display:grid;place-items:center;flex:none}
+h1{font-size:20px;line-height:1.1;margin:0;font-weight:800}
+.sub{font-size:13px;opacity:.8}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:17px;padding:13px 44px 13px 44px;border:0;border-radius:14px;background:#fff;color:#14201d;outline:none}
+.search input:focus{box-shadow:0 0 0 3px var(--acc)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+.clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;font-size:22px;color:#5d6b67;cursor:pointer;display:none}
+.tabs{display:flex;gap:6px;margin-top:12px}
+.tab{flex:1;min-height:44px;border:0;border-radius:12px;font:inherit;font-weight:600;font-size:15px;background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+.tab[aria-pressed=true]{background:#fff;color:var(--brand)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--brand2);border-color:var(--brand);color:light-dark(var(--brand),#9fe0cc);font-weight:600}
+.note{margin:8px 16px 0;padding:8px 12px;border-radius:10px;background:light-dark(#fff6dc,#2e2610);color:light-dark(#6b4e00,#f2d48a);font-size:13px}
+.count{padding:10px 16px 6px;font-size:13px;color:var(--mute)}
+ul{list-style:none;margin:0;padding:0 12px 120px}
+li button{width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+li button:focus-visible,.chip:focus-visible,.tab:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.nm{font-weight:600;font-size:16px;line-height:1.3}
+.meta{grid-column:1;font-size:13px;color:var(--mute)}
+.pr{grid-row:1/3;grid-column:2;text-align:right;white-space:nowrap;font-weight:700;color:light-dark(var(--brand),#7fd6bb);font-size:17px}
+.pr small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.star{color:var(--acc)}
+mark{background:light-dark(#ffe9a8,#5a4500);color:inherit;border-radius:3px}
+.empty{text-align:center;color:var(--mute);padding:40px 20px}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);background:var(--card);border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;z-index:4}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-radius:22px 22px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);max-width:720px;margin:0 auto;transform:translateY(105%);transition:transform .25s ease;max-height:88vh;overflow:auto}
+.open .veil{display:block}.open .sheet{transform:none}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet h2{font-size:22px;line-height:1.2;margin:0 0 4px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:14px 0;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:500}
+.calc{background:var(--brand2);border-radius:16px;padding:14px}
+.calc label{font-size:14px;color:var(--mute);display:block;margin-bottom:6px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1;font:inherit;font-size:20px;font-weight:600;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:right}
+.unit{font-size:15px;color:var(--mute);white-space:nowrap}
+.total{margin-top:12px;font-size:clamp(26px,8vw,34px);font-weight:800;color:light-dark(var(--brand),#7fd6bb);line-height:1.1;white-space:nowrap}
+.words{font-size:13px;color:var(--mute);margin-top:4px}
+.acts{display:flex;gap:8px;margin-top:16px}.acts .btn{flex:1}
+details{margin:12px 16px 0;font-size:14px;color:var(--mute)}
+details summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+details code{font-size:12px;overflow-wrap:anywhere}
+#msg{font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3a2900" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20V10l6-5 6 5v10"/><path d="M10 20v-5h4v5"/></svg></div>
+    <div><h1>BTSmart Tra cứu</h1><div class="sub">Đơn giá bồi thường tài sản, cây cối</div></div>
+  </div>
+  <div class="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5d6b67" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Gõ tên, không cần dấu: nha cap 4, keo…" autocomplete="off" aria-label="Tìm đơn giá">
+    <button class="clr" id="clr" aria-label="Xoá">×</button>
+  </div>
+  <div class="tabs" role="group" aria-label="Nhóm">
+    <button class="tab" data-g="ts" aria-pressed="true">Tài sản</button>
+    <button class="tab" data-g="cc" aria-pressed="false">Cây cối</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="note">Dữ liệu mẫu để xem thử giao diện, chưa phải đơn giá theo Quyết định 16.</div>
+  <div class="chips" id="chips"></div>
+  <div class="count" id="count"></div>
+  <ul id="list"></ul>
+  <details>
+    <summary>Nạp dữ liệu từ file CSV (thử nghiệm)</summary>
+    <p>Lưu file Excel thành CSV UTF-8 với các cột theo thứ tự:<br><code>nhom;loai;ten;dvt;dongia;dieukien</code><br>Cột nhom ghi "Tài sản" hoặc "Cây cối".</p>
+    <input type="file" id="csv" accept=".csv,text/csv">
+    <div id="msg"></div>
+  </details>
+</main>
+
+<div class="dock">
+  <button class="btn" id="favOnly" aria-pressed="false">★ Hay dùng</button>
+</div>
+
+<div id="modal">
+  <div class="veil" id="veil"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <div class="grab"></div>
+    <div class="meta" id="sCat"></div>
+    <h2 id="sTitle"></h2>
+    <dl class="kv" id="sKv"></dl>
+    <div class="calc">
+      <label for="qty">Số lượng</label>
+      <div class="row"><input id="qty" type="text" inputmode="decimal" value="1"><span class="unit" id="sUnit"></span></div>
+      <div class="total" id="sTotal"></div>
+      <div class="words">Thành tiền (đồng)</div>
+    </div>
+    <div class="acts">
+      <button class="btn" id="sFav">☆ Hay dùng</button>
+      <button class="btn pri" id="sClose">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+// Dữ liệu mẫu minh hoạ — thay bằng đơn giá Quyết định 16 khi có file
+const SAMPLE=[
+["ts","Nhà ở","Nhà cấp IV, tường gạch 110, mái tôn","m²",2150000,"Chiều cao ≥ 3m, nền lát gạch"],
+["ts","Nhà ở","Nhà cấp IV, tường gạch 220, mái ngói","m²",2680000,"Chiều cao ≥ 3m, có trần"],
+["ts","Nhà ở","Nhà 2 tầng khung bê tông cốt thép, mái bằng","m² sàn",5450000,"Tính theo diện tích sàn xây dựng"],
+["ts","Nhà ở","Nhà gỗ, mái lá","m²",980000,"Gỗ tạp, nền đất"],
+["ts","Công trình phụ","Bếp, nhà vệ sinh xây gạch, mái tôn","m²",1750000,"Tường gạch 110"],
+["ts","Công trình phụ","Chuồng trại chăn nuôi, khung tre gỗ","m²",320000,"Mái tôn hoặc fibro xi măng"],
+["ts","Vật kiến trúc","Sân láng xi măng","m²",125000,"Dày ≤ 5cm"],
+["ts","Vật kiến trúc","Sân lát gạch đỏ","m²",210000,"Lót vữa xi măng"],
+["ts","Vật kiến trúc","Tường rào xây gạch 110","m²",480000,"Tính theo diện tích mặt tường"],
+["ts","Vật kiến trúc","Giếng khoan","m",350000,"Đường kính ống ≤ 60mm"],
+["ts","Vật kiến trúc","Giếng đào xây gạch","m sâu",1200000,"Đường kính ≥ 0,8m"],
+["ts","Vật kiến trúc","Bể nước xây gạch","m³",1650000,"Tính theo thể tích chứa"],
+["ts","Mồ mả","Mộ đất","ngôi",4500000,"Chưa cải táng"],
+["ts","Mồ mả","Mộ xây gạch","ngôi",8500000,"Có bia, xây bao quanh"],
+["cc","Cây lấy gỗ","Keo, đường kính gốc < 5cm","cây",15000,"Đo tại vị trí cách mặt đất 1,3m"],
+["cc","Cây lấy gỗ","Keo, đường kính gốc 5–10cm","cây",45000,"Đo tại vị trí cách mặt đất 1,3m"],
+["cc","Cây lấy gỗ","Keo, đường kính gốc 10–20cm","cây",120000,"Đo tại vị trí cách mặt đất 1,3m"],
+["cc","Cây lấy gỗ","Bạch đàn, đường kính gốc 5–10cm","cây",40000,"Đo tại vị trí cách mặt đất 1,3m"],
+["cc","Cây lấy gỗ","Lát, xoan, đường kính gốc 10–20cm","cây",180000,"Đo tại vị trí cách mặt đất 1,3m"],
+["cc","Cây ăn quả","Bưởi, chưa có quả","cây",250000,"Trồng từ 1–3 năm"],
+["cc","Cây ăn quả","Bưởi, đang thu hoạch","cây",850000,"Đường kính tán ≥ 2m"],
+["cc","Cây ăn quả","Vải, nhãn, đang thu hoạch","cây",1100000,"Đường kính tán ≥ 3m"],
+["cc","Cây ăn quả","Chuối","khóm",85000,"Khóm từ 3 cây trở lên"],
+["cc","Cây công nghiệp","Chè trung du, đang thu hoạch","m²",42000,"Mật độ ≥ 1,2 khóm/m²"],
+["cc","Cây công nghiệp","Chè cành, mới trồng","m²",28000,"Trồng dưới 2 năm"],
+["cc","Cây hàng năm","Lúa","m²",9500,"Đang trong vụ, chưa thu hoạch"],
+["cc","Cây hàng năm","Ngô","m²",7500,"Đang trong vụ, chưa thu hoạch"],
+["cc","Cây hàng năm","Rau màu các loại","m²",12000,"Đang trong vụ"],
+["cc","Tre, nứa","Tre, đường kính ≥ 5cm","cây",30000,"Cây trưởng thành"]
+];
+let DATA=[];
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>Math.round(n).toLocaleString("vi-VN");
+const load=rows=>{DATA=rows.map((r,i)=>({id:norm(r[0]+"|"+r[1]+"|"+r[2]),g:r[0],loai:r[1],ten:r[2],dvt:r[3],gia:+r[4]||0,dk:r[5]||"",k:norm(r[1]+" "+r[2]+" "+(r[5]||""))}))};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let fav=new Set(store.get("btsFav",[]));
+const st={g:"ts",loai:"",q:"",favOnly:false,cur:null};
+const $=id=>document.getElementById(id);
+const q=$("q"),list=$("list"),chips=$("chips");
+
+// tô sáng phần khớp trên chuỗi gốc có dấu
+const hl=(text,words)=>{
+  if(!words.length)return esc(text);
+  const n=norm(text);let marks=new Array(text.length).fill(false);
+  for(const w of words){let i=n.indexOf(w);while(i>-1){for(let j=i;j<i+w.length&&j<text.length;j++)marks[j]=true;i=n.indexOf(w,i+w.length)}}
+  let out="",on=false;
+  for(let i=0;i<text.length;i++){if(marks[i]!==on){out+=marks[i]?"<mark>":"</mark>";on=marks[i]}out+=esc(text[i])}
+  return out+(on?"</mark>":"");
+};
+
+const renderChips=()=>{
+  const types=[...new Set(DATA.filter(d=>d.g===st.g).map(d=>d.loai))];
+  if(st.loai&&!types.includes(st.loai))st.loai="";
+  chips.innerHTML=[["","Tất cả"],...types.map(t=>[t,t])].map(([v,l])=>`<button class="chip" data-l="${esc(v)}" aria-pressed="${v===st.loai}">${esc(l)}</button>`).join("");
+};
+
+const render=()=>{
+  const words=norm(st.q).split(/\s+/).filter(Boolean);
+  let rows=DATA.filter(d=>(words.length?true:d.g===st.g)&&(words.length||!st.loai||d.loai===st.loai)&&(!st.favOnly||fav.has(d.id))&&words.every(w=>d.k.includes(w)));
+  chips.style.display=words.length?"none":"";
+  $("count").textContent=words.length?`${rows.length} kết quả trong cả hai nhóm`:`${rows.length} mục`;
+  list.innerHTML=rows.length?rows.map(d=>`<li><button data-id="${esc(d.id)}">
+    <span class="nm">${fav.has(d.id)?'<span class="star">★</span> ':""}${hl(d.ten,words)}</span>
+    <span class="pr">${money(d.gia)}<small>đ/${esc(d.dvt)}</small></span>
+    <span class="meta">${hl(d.loai,words)}${d.dk?" · "+hl(d.dk,words):""}</span></button></li>`).join("")
+    :`<li class="empty">${st.favOnly?"Chưa có mục hay dùng. Mở một mục và bấm ☆ để đánh dấu.":"Không tìm thấy. Thử gõ ngắn hơn, ví dụ “keo” hoặc “nha”."}</li>`;
+  $("clr").style.display=st.q?"block":"none";
+};
+
+const calc=()=>{
+  const d=st.cur;if(!d)return;
+  const v=parseFloat(String($("qty").value).replace(/\./g,"").replace(",","."))||0;
+  $("sTotal").textContent=money(v*d.gia)+" đ";
+};
+const openItem=id=>{
+  const d=DATA.find(x=>x.id===id);if(!d)return;st.cur=d;
+  $("sCat").textContent=(d.g==="ts"?"Tài sản":"Cây cối")+" · "+d.loai;
+  $("sTitle").textContent=d.ten;
+  $("sKv").innerHTML=`<dt>Đơn giá</dt><dd>${money(d.gia)} đ/${esc(d.dvt)}</dd><dt>Đơn vị</dt><dd>${esc(d.dvt)}</dd>${d.dk?`<dt>Điều kiện</dt><dd>${esc(d.dk)}</dd>`:""}`;
+  $("sUnit").textContent=d.dvt;$("qty").value="1";
+  $("sFav").textContent=fav.has(d.id)?"★ Bỏ hay dùng":"☆ Hay dùng";
+  calc();document.body.classList.add("open");
+};
+const close=()=>{document.body.classList.remove("open");st.cur=null};
+
+q.addEventListener("input",()=>{st.q=q.value;render()});
+$("clr").addEventListener("click",()=>{q.value="";st.q="";render();q.focus()});
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+  st.g=b.dataset.g;st.loai="";q.value="";st.q="";
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",t===b));
+  renderChips();render();store.set("btsTab",st.g);
+}));
+chips.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;st.loai=c.dataset.l;renderChips();render()});
+list.addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(b)openItem(b.dataset.id)});
+$("favOnly").addEventListener("click",e=>{st.favOnly=!st.favOnly;e.currentTarget.setAttribute("aria-pressed",st.favOnly);render()});
+$("qty").addEventListener("input",calc);
+$("qty").addEventListener("focus",e=>e.target.select());
+$("veil").addEventListener("click",close);$("sClose").addEventListener("click",close);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+$("sFav").addEventListener("click",()=>{
+  const d=st.cur;if(!d)return;
+  fav.has(d.id)?fav.delete(d.id):fav.add(d.id);store.set("btsFav",[...fav]);
+  $("sFav").textContent=fav.has(d.id)?"★ Bỏ hay dùng":"☆ Hay dùng";render();
+});
+
+// nạp CSV: nhom;loai;ten;dvt;dongia;dieukien
+$("csv").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const lines=String(r.result).replace(/^﻿/,"").split(/\r?\n/).filter(l=>l.trim());
+      const sep=lines[0].includes(";")?";":",";
+      const rows=[];
+      for(const l of lines){
+        const c=l.split(sep).map(x=>x.trim().replace(/^"|"$/g,""));
+        if(c.length<5)continue;
+        const g=norm(c[0]).startsWith("cay")?"cc":norm(c[0]).startsWith("tai")?"ts":null;
+        const gia=parseFloat(c[4].replace(/[.\s]/g,"").replace(",","."));
+        if(!g||!isFinite(gia))continue;
+        rows.push([g,c[1],c[2],c[3],gia,c.slice(5).join(sep)]);
+      }
+      if(!rows.length)throw 0;
+      load(rows);renderChips();render();
+      $("msg").textContent=`Đã nạp ${rows.length} mục từ ${f.name}.`;
+      document.querySelector(".note").textContent=`Đang dùng dữ liệu từ file ${f.name}.`;
+    }catch(err){$("msg").textContent="Không đọc được file. Kiểm tra lại thứ tự cột và lưu dạng CSV UTF-8."}
+  };
+  r.readAsText(f,"utf-8");
+});
+
+load(SAMPLE);
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+st.g=store.get("btsTab","ts")==="cc"?"cc":"ts";
+document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",t.dataset.g===st.g));
+renderChips();render();
+}
+</script>
+</body>
+</html>
