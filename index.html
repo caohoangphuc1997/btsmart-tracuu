@@ -223,23 +223,25 @@ const renderChips=()=>{
   const cnt=t=>DATA.filter(d=>d.g===st.g&&(!t||d.loai===t)).length;
   chips.innerHTML=[["","Tất cả"],...types.map(t=>[t,t])].map(([v,l])=>`<button class="chip" data-l="${esc(v)}" aria-pressed="${v===st.loai}">${esc(l)}<span class="n">${cnt(v)}</span></button>`).join("");
   $("src").textContent=SRC[st.g];
+  q.placeholder=st.g==="ts"?"Tìm trong Tài sản: mai ton, tuong rao…":"Tìm trong Cây cối: keo, buoi, lua…";
 };
 
 const render=()=>{
   const words=norm(st.q).split(/\s+/).filter(Boolean);
-  const base=DATA.filter(d=>(words.length||d.g===st.g)&&(words.length||!st.loai||d.loai===st.loai)&&(!st.favOnly||fav.has(d.id)));
+  const base=DATA.filter(d=>d.g===st.g&&(words.length||!st.loai||d.loai===st.loai)&&(!st.favOnly||fav.has(d.id)));
   let rows=words.length?base.filter(d=>words.every(w=>d.kw.includes(" "+w))):base;
   if(words.length&&!rows.length)rows=base.filter(d=>words.every(w=>d.k.includes(w)));
   chips.style.display=words.length||st.favOnly?"none":"";
   $("chips").previousElementSibling.style.visibility=words.length||st.favOnly?"hidden":"";
-  $("count").textContent=words.length?`${rows.length} kết quả trong cả Tài sản và Cây cối`:st.favOnly?`${rows.length} mục hay dùng`:`${rows.length} mục`;
+  $("count").textContent=words.length?`${rows.length} kết quả trong ${st.g==="ts"?"Tài sản":"Cây cối"}`:st.favOnly?`${rows.length} mục hay dùng`:`${rows.length} mục`;
   const shown=rows.slice(0,st.limit);
+  const other=(!rows.length&&words.length&&!st.favOnly)?DATA.filter(d=>d.g!==st.g&&words.every(w=>d.kw.includes(" "+w))).length:0;
   list.innerHTML=rows.length?shown.map(d=>`<li><button data-i="${d.i}"${st.cur===d?' class="sel"':""}>
-    ${d.ctx||d.loai?`<span class="ctx">${words.length?esc(d.g==="ts"?"Tài sản":"Cây cối")+" · ":""}${hl(d.ctx||d.loai,words)}</span>`:""}
+    ${d.ctx||d.loai?`<span class="ctx">${hl(d.ctx||d.loai,words)}</span>`:""}
     <span class="nm">${fav.has(d.id)?'<span class="star">★</span> ':""}${hl(d.ten,words)}</span>
     <span class="pr">${money(d.gia)}<small>đ/${esc(d.dvt||"—")}</small>${d.cthuc?'<span class="f">+ giá trị gỗ</span>':""}</span></button></li>`).join("")
     +(rows.length>shown.length?`<li><button class="more" id="more">Xem thêm (${rows.length-shown.length} mục)</button></li>`:"")
-    :`<li class="empty">${st.favOnly?"Chưa có mục hay dùng. Mở một mục và bấm ☆ để đánh dấu.":"Không tìm thấy. Thử gõ ngắn hơn, ví dụ “keo” hoặc “mai ton”."}</li>`;
+    :`<li class="empty">${st.favOnly?"Chưa có mục hay dùng. Mở một mục và bấm ☆ để đánh dấu.":"Không tìm thấy trong "+(st.g==="ts"?"Tài sản":"Cây cối")+"."+(other?` Bên ${st.g==="ts"?"Cây cối":"Tài sản"} có ${other} kết quả, bấm nút ${st.g==="ts"?"Cây cối":"Tài sản"} ở trên để xem.`:" Thử gõ ngắn hơn.")}</li>`;
   $("clr").style.display=st.q?"block":"none";
 };
 
@@ -311,7 +313,7 @@ $("rulesBtn").addEventListener("click",showRules);
 q.addEventListener("input",()=>{st.q=q.value;st.limit=120;render()});
 $("clr").addEventListener("click",()=>{q.value="";st.q="";render();q.focus()});
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
-  st.g=b.dataset.g;st.loai="";q.value="";st.q="";st.limit=120;
+  st.g=b.dataset.g;st.loai="";st.limit=120;
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",t===b));
   renderChips();render();store.set("btsTab",st.g);window.scrollTo(0,0);
 }));
